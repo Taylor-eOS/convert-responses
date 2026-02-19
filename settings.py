@@ -1,2 +1,2 @@
-INPUT_FILE = 'conversation.txt'
-OUTPUT_FILE = 'conversation_filtered.txt'
+INPUT_FILE = 'input.txt'
+OUTPUT_FILE = 'output.txt'
