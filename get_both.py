@@ -55,10 +55,11 @@ def summarize_assistant(text: str, max_sentences: int = 3, lang: str = 'en') -> 
     return ' '.join(sents[:max_sentences])
 
 def write_formatted(messages: List[Message], out_path: str):
+    assistant_sentences = int(input("Assistant sentences: "))
     with open(out_path, 'w', encoding='utf-8') as f:
         for idx, m in enumerate(messages):
             if m.role == 'Assistant':
-                content = summarize_assistant(m.content, max_sentences=3)
+                content = summarize_assistant(m.content, max_sentences=assistant_sentences)
             else:
                 content = m.content.strip()
             f.write(f"{m.role}:\n")
