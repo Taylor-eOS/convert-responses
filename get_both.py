@@ -37,7 +37,7 @@ def parse_messages(content: str) -> List[Message]:
             msgs.append(Message(role='Assistant', content=body))
     return msgs
 
-def summarize_assistant(text: str, max_sentences: int = 3, lang: str = 'en') -> str:
+def summarize_assistant(text: str, char_threshold: int = 300, lang: str = 'en') -> str:
     if not text.strip():
         return ''
     seg = pysbd.Segmenter(language=lang, clean=False)
@@ -46,14 +46,23 @@ def summarize_assistant(text: str, max_sentences: int = 3, lang: str = 'en') -> 
     except Exception:
         sents = [text.strip()]
     sents = [s.strip() for s in sents if s.strip()]
-    return ' '.join(sents[:max_sentences])
+    if not sents:
+        return ''
+    picked = [sents[0]]
+    total = len(sents[0])
+    for s in sents[1:]:
+        if total >= char_threshold:
+            break
+        picked.append(s)
+        total += len(s) + 1
+    return ' '.join(picked)
 
 def write_formatted(messages: List[Message], out_path: str):
-    assistant_sentences = int(input("Assistant sentences: "))
+    assistant_char_threshold = int(input("Assistant character threshold: "))
     with open(out_path, 'w', encoding='utf-8') as f:
         for idx, m in enumerate(messages):
             if m.role == 'Assistant':
-                content = summarize_assistant(m.content, max_sentences=assistant_sentences)
+                content = summarize_assistant(m.content, char_threshold=assistant_char_threshold)
             else:
                 content = m.content.strip()
             f.write(f"{m.role}:\n")
