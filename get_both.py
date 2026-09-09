@@ -2,14 +2,8 @@ import os
 import sys
 from dataclasses import dataclass
 from typing import List
+import pysbd
 import settings
-
-try:
-    import pysbd
-except Exception:
-    import subprocess
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "pysbd"])
-    import pysbd
 
 INPUT_FILE = settings.INPUT_FILE
 OUTPUT_FILE = settings.OUTPUT_FILE
@@ -76,7 +70,7 @@ def main():
     if not messages:
         sys.exit("No messages parsed from input")
     write_formatted(messages, OUTPUT_FILE)
+    print(f"Done. Wrote {len(messages)} messages to {OUTPUT_FILE}")
 
 if __name__ == "__main__":
     main()
-
