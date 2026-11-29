@@ -21,22 +21,27 @@ class ConversationParser:
             content = file.read()
         return content
 
+    def add_message(self, role: str, lines: List[str]):
+        text = '\n'.join(lines).strip()
+        if role and text:
+            self.messages.append(Message(role=role, content=html.escape(text).replace('\n', '<br>')))
+
     def parse_content(self, content: str):
-        blocks = [block.strip() for block in content.split('---')]
-        for block in blocks:
-            if not block:
-                continue
-            lines = block.split('\n', 1)
-            if len(lines) != 2:
-                print(f"Warning: Unexpected block format:\n{block}\n")
-                continue
-            role_line, message = lines
-            role = role_line.strip().rstrip(':')
-            if role not in ['User', 'Assistant']:
-                print(f"Warning: Unknown role '{role}' in block:\n{block}\n")
-                continue
-            message = html.escape(message.strip()).replace('\n', '<br>')
-            self.messages.append(Message(role=role, content=message))
+        role = None
+        buffer = []
+        previous_blank = True
+        for line in content.splitlines():
+            stripped = line.strip()
+            header = stripped[:-1].strip() if stripped.endswith(':') else None
+            if previous_blank and header in ('User', 'Assistant'):
+                self.add_message(role, buffer)
+                role = header
+                buffer = []
+            elif role is not None:
+                buffer.append(line)
+            previous_blank = not stripped
+        self.add_message(role, buffer)
+
     def get_messages(self) -> List[Message]:
         return self.messages
 
@@ -169,4 +174,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -19,22 +19,28 @@ def read_file(path: str) -> str:
     with open(path, 'r', encoding='utf-8') as f:
         return f.read()
 
+def append_message(msgs: List[Message], role: str, lines: List[str]):
+    body = '\n'.join(lines).strip()
+    if role and body:
+        msgs.append(Message(role=role, content=body))
+
 def parse_messages(content: str) -> List[Message]:
-    blocks = [b.strip() for b in content.split('---')]
     msgs: List[Message] = []
-    for block in blocks:
-        if not block:
-            continue
-        first_line_break = block.find('\n')
-        if first_line_break == -1:
-            continue
-        role_line = block[:first_line_break].strip().rstrip(':')
-        body = block[first_line_break+1:].strip()
-        rl = role_line.lower()
-        if rl.startswith('user'):
-            msgs.append(Message(role='User', content=body))
-        elif rl.startswith('assistant'):
-            msgs.append(Message(role='Assistant', content=body))
+    roles = {'user': 'User', 'assistant': 'Assistant'}
+    role = None
+    buffer: List[str] = []
+    previous_blank = True
+    for line in content.splitlines():
+        stripped = line.strip()
+        header = stripped[:-1].strip().lower() if stripped.endswith(':') else None
+        if previous_blank and header in roles:
+            append_message(msgs, role, buffer)
+            role = roles[header]
+            buffer = []
+        elif role is not None:
+            buffer.append(line)
+        previous_blank = not stripped
+    append_message(msgs, role, buffer)
     return msgs
 
 def summarize_assistant(text: str, char_threshold: int = 300, lang: str = 'en') -> str:
@@ -68,7 +74,7 @@ def write_formatted(messages: List[Message], out_path: str):
             f.write(f"{m.role}:\n")
             f.write(content + "\n")
             if idx != len(messages) - 1:
-                f.write("\n---\n\n")
+                f.write("\n")
 
 def main():
     try:

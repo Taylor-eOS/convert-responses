@@ -21,20 +21,26 @@ class ConversationParser:
         with open(self.filepath, 'r', encoding='utf-8') as file:
             return file.read()
 
+    def add_message(self, role: str, lines: List[str]):
+        text = '\n'.join(lines).strip()
+        if role and text:
+            self.messages.append(Message(role=role, content=html.escape(text).replace('\n', '<br>')))
+
     def parse_content(self, content: str):
-        blocks = [block.strip() for block in content.split('---')]
-        for block in blocks:
-            if not block:
-                continue
-            lines = block.split('\n', 1)
-            if len(lines) != 2:
-                continue
-            role_line, message = lines
-            role = role_line.strip().rstrip(':')
-            if role not in ['User', 'Assistant']:
-                continue
-            message = html.escape(message.strip()).replace('\n', '<br>')
-            self.messages.append(Message(role=role, content=message))
+        role = None
+        buffer = []
+        previous_blank = True
+        for line in content.splitlines():
+            stripped = line.strip()
+            header = stripped[:-1].strip() if stripped.endswith(':') else None
+            if previous_blank and header in ('User', 'Assistant'):
+                self.add_message(role, buffer)
+                role = header
+                buffer = []
+            elif role is not None:
+                buffer.append(line)
+            previous_blank = not stripped
+        self.add_message(role, buffer)
 
     def get_messages(self) -> List[Message]:
         return self.messages
@@ -128,9 +134,8 @@ def main():
     if not messages:
         print("No valid messages found in the conversation file.")
         return
-    generator = PDFGenerator(messages, OUTPUT_FILE)
+    generator = PDFGenerator(messages, output_file)
     generator.generate_pdf()
 
 if __name__ == "__main__":
     main()
-
